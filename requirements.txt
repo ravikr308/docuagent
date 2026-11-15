@@ -7,3 +7,6 @@ python-dotenv
 langchain_chroma
 langchain-google-genai
 rank_bm25
+presidio-analyzer
+presidio-anonymizer
+spacy
