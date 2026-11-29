@@ -1,6 +1,8 @@
 # scripts/run_query.py
+from asyncio.log import logger
 from pathlib import Path
 
+from docuagent.retrieval.guardrails.querryGuardrails import check_input, check_output
 from docuagent.retrieval.hybrid_search import build_advanced_retriever
 from dotenv import load_dotenv
 from docuagent.retrieval.vector_store import ChromaRetriever
@@ -30,16 +32,31 @@ def main():
     )
     
     agent = RAGAgent( retriever=advanced_retriever)
-    
-    # 3. Start the chat loop
+
+    #3 Start the interactive loop
     print("\nAgent is ready! (Type 'exit' to stop)")
     while True:
         query = input("\nYour question: ")
         if query.lower() in ['exit', 'quit']:
             break
-            
-        answer = agent.ask(query)
-        print(f"\nAI Answer:\n{answer}")
+
+        guard = check_input(query)
+        if not guard.ok:
+            print(f"\n{guard.text}")
+            continue
+
+        try:
+            result = agent.ask(guard.text)
+        except Exception as e:
+            logger.exception("Query failed")
+            print("\nSomething went wrong. Please try again.")
+            continue
+
+        print(f"\nAI Answer:\n{check_output(result['answer'])}")
+        if result["sources"]:
+            print("\nSources:")
+            for s in result["sources"]:
+                print(f"  - {s}")
 
 if __name__ == "__main__":
     main()
